@@ -73,6 +73,25 @@ static NSError *makeAPIError(NSString *msg) {
                            userInfo:@{NSLocalizedDescriptionKey: msg ?: @"Erro na comunicação com o IMSLP."}];
 }
 
+static NSArray<IMSLPWorkSummary *> *parseSearchPagesJSON(id json) {
+    if (![json isKindOfClass:[NSDictionary class]]) return @[];
+    NSDictionary *pages = ((NSDictionary *)json)[@"query"][@"pages"];
+    NSMutableArray<IMSLPWorkSummary *> *results = [NSMutableArray array];
+    if ([pages isKindOfClass:[NSDictionary class]]) {
+        for (NSDictionary *p in pages.allValues) {
+            NSString *title = p[@"title"];
+            if ([title isKindOfClass:[NSString class]] && title.length > 0) {
+                if ([title hasPrefix:@"List of works by "]) continue;
+                [results addObject:[IMSLPWorkSummary workWithWikiTitle:title]];
+            }
+        }
+    }
+    [results sortUsingComparator:^NSComparisonResult(IMSLPWorkSummary *a, IMSLPWorkSummary *b) {
+        return [a.displayTitle localizedCaseInsensitiveCompare:b.displayTitle];
+    }];
+    return results;
+}
+
 - (NSURLSessionDataTask *)searchWorks:(NSString *)query
                            completion:(void (^)(NSArray<IMSLPWorkSummary *> * _Nullable, NSError * _Nullable))completion {
     NSString *trimmed = [query stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
@@ -91,25 +110,41 @@ static NSError *makeAPIError(NSString *msg) {
             return;
         }
         NSError *jsonErr = nil;
-        NSDictionary *json = [NSJSONSerialization JSONObjectWithData:data options:0 error:&jsonErr];
-        if (![json isKindOfClass:[NSDictionary class]]) {
+        id json = [NSJSONSerialization JSONObjectWithData:data options:0 error:&jsonErr];
+        if (!json) {
             dispatch_async(dispatch_get_main_queue(), ^{ completion(nil, jsonErr ?: makeAPIError(@"Resposta inválida do IMSLP.")); });
             return;
         }
-        NSDictionary *pages = json[@"query"][@"pages"];
-        NSMutableArray<IMSLPWorkSummary *> *results = [NSMutableArray array];
-        if ([pages isKindOfClass:[NSDictionary class]]) {
-            for (NSDictionary *p in pages.allValues) {
-                NSString *title = p[@"title"];
-                if ([title isKindOfClass:[NSString class]] && title.length > 0) {
-                    [results addObject:[IMSLPWorkSummary workWithWikiTitle:title]];
+        NSArray<IMSLPWorkSummary *> *results = parseSearchPagesJSON(json);
+        if (results.count >= 3) {
+            dispatch_async(dispatch_get_main_queue(), ^{ completion(results, nil); });
+            return;
+        }
+        // Fallback: full-text search (finds nicknames like "Moonlight Sonata", "Raindrop", "Heroic", etc.)
+        NSString *fbStr = [NSString stringWithFormat:
+                           @"https://imslp.org/api.php?action=query&generator=search&gsrsearch=%@&gsrwhat=text&gsrnamespace=0&gsrlimit=35&redirects=1&format=json",
+                           urlEncode(trimmed)];
+        NSURLSessionDataTask *fbTask = [self.session dataTaskWithURL:[NSURL URLWithString:fbStr] completionHandler:^(NSData *d2, NSURLResponse *r2, NSError *e2) {
+            if (e2) {
+                if (e2.code == NSURLErrorCancelled) return;
+                dispatch_async(dispatch_get_main_queue(), ^{ completion(results, nil); });
+                return;
+            }
+            id j2 = [NSJSONSerialization JSONObjectWithData:d2 options:0 error:nil];
+            NSArray<IMSLPWorkSummary *> *fbResults = parseSearchPagesJSON(j2);
+            // Merge without duplicates, keeping title matches first
+            NSMutableArray<IMSLPWorkSummary *> *merged = [results mutableCopy];
+            NSMutableSet<NSString *> *seen = [NSMutableSet set];
+            for (IMSLPWorkSummary *w in results) [seen addObject:w.wikiTitle];
+            for (IMSLPWorkSummary *w in fbResults) {
+                if (![seen containsObject:w.wikiTitle]) {
+                    [seen addObject:w.wikiTitle];
+                    [merged addObject:w];
                 }
             }
-        }
-        [results sortUsingComparator:^NSComparisonResult(IMSLPWorkSummary *a, IMSLPWorkSummary *b) {
-            return [a.displayTitle localizedCaseInsensitiveCompare:b.displayTitle];
+            dispatch_async(dispatch_get_main_queue(), ^{ completion(merged, nil); });
         }];
-        dispatch_async(dispatch_get_main_queue(), ^{ completion(results, nil); });
+        [fbTask resume];
     }];
     [task resume];
     return task;

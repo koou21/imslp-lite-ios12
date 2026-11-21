@@ -72,7 +72,7 @@ jobs:
           printf 'APPL????' > "$APP_DIR/PkgInfo"
 
           echo "=== Ad-hoc signing for jailbroken / Sideloadly compatibility ==="
-          if brew install ldid 2>/dev/null && command -v ldid >/dev/null 2>&1; then
+          if HOMEBREW_NO_AUTO_UPDATE=1 brew install ldid 2>/dev/null && command -v ldid >/dev/null 2>&1; then
             ldid -S "$APP_DIR/IMSLPLite"
           else
             codesign -f -s - --digest-algorithm=sha1,sha256 "$APP_DIR/IMSLPLite"

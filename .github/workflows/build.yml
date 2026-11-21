@@ -62,8 +62,12 @@ jobs:
             --compile "$APP_DIR/Base.lproj/LaunchScreen.storyboardc" \
             resources/LaunchScreen.storyboard
 
-          echo "=== Generating App Icons ==="
-          swift scripts/gen_icons.swift "$APP_DIR"
+          echo "=== Generating Official IMSLP App Icons ==="
+          sips -s format png -z 120 120 resources/icon/imslp_official_icon.png --out "$APP_DIR/AppIcon60x60@2x.png" >/dev/null
+          sips -s format png -z 180 180 resources/icon/imslp_official_icon.png --out "$APP_DIR/AppIcon60x60@3x.png" >/dev/null
+          sips -s format png -z 76  76  resources/icon/imslp_official_icon.png --out "$APP_DIR/AppIcon76x76~ipad.png" >/dev/null
+          sips -s format png -z 152 152 resources/icon/imslp_official_icon.png --out "$APP_DIR/AppIcon76x76@2x~ipad.png" >/dev/null
+          sips -s format png -z 167 167 resources/icon/imslp_official_icon.png --out "$APP_DIR/AppIcon83.5x83.5@2x~ipad.png" >/dev/null
 
           echo "=== Copying Info.plist and PkgInfo ==="
           cp resources/Info.plist "$APP_DIR/Info.plist"

@@ -135,7 +135,7 @@
 
 - (void)modeChanged {
     if (self.modeSegment.selectedSegmentIndex == 0) {
-        self.searchBar.placeholder = @"Buscar obra (ex: Chopin Ballade, Moonlight Sonata)...";
+        self.searchBar.placeholder = @"Buscar obra (ex: Ballade Op.23, Nocturne Chopin)...";
     } else {
         self.searchBar.placeholder = @"Buscar compositor (ex: Chopin, Bach, Villa-Lobos)...";
     }

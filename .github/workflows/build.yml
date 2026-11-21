@@ -1,0 +1,95 @@
+name: Build IMSLP Lite iOS 12 IPA
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select working Xcode with ibtool
+        run: |
+          CHOSEN=""
+          for x in /Applications/Xcode_16.4.app /Applications/Xcode_16.2.app /Applications/Xcode_16.1.app /Applications/Xcode.app; do
+            if [ -d "$x" ]; then
+              sudo xcode-select -s "$x/Contents/Developer"
+              if xcrun ibtool --version >/dev/null 2>&1; then
+                CHOSEN="$x"
+                break
+              fi
+            fi
+          done
+          echo "Selected Xcode: $CHOSEN"
+          xcodebuild -version
+
+      - name: Build IMSLPLite.app and IPA (arm64, iOS 12.0+)
+        run: |
+          set -euo pipefail
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          echo "Using SDK: $SDK"
+
+          APP_DIR="build/Payload/IMSLPLite.app"
+          mkdir -p "$APP_DIR/Base.lproj"
+
+          echo "=== Compiling Objective-C sources ==="
+          xcrun -sdk iphoneos clang \
+            -arch arm64 \
+            -isysroot "$SDK" \
+            -miphoneos-version-min=12.0 \
+            -fobjc-arc \
+            -O2 \
+            -Wall -Wno-unused-parameter -Wno-deprecated-declarations \
+            -I src \
+            src/*.m \
+            -framework UIKit \
+            -framework Foundation \
+            -framework CoreGraphics \
+            -framework QuartzCore \
+            -framework PDFKit \
+            -framework WebKit \
+            -Wl,-no_adhoc_codesign \
+            -o "$APP_DIR/IMSLPLite"
+
+          echo "=== Compiling LaunchScreen.storyboard ==="
+          xcrun ibtool \
+            --errors --warnings --notices \
+            --minimum-deployment-target 12.0 \
+            --target-device iphone \
+            --target-device ipad \
+            --compile "$APP_DIR/Base.lproj/LaunchScreen.storyboardc" \
+            resources/LaunchScreen.storyboard
+
+          echo "=== Generating App Icons ==="
+          swift scripts/gen_icons.swift "$APP_DIR"
+
+          echo "=== Copying Info.plist and PkgInfo ==="
+          cp resources/Info.plist "$APP_DIR/Info.plist"
+          plutil -lint "$APP_DIR/Info.plist"
+          plutil -convert binary1 "$APP_DIR/Info.plist"
+          printf 'APPL????' > "$APP_DIR/PkgInfo"
+
+          echo "=== Ad-hoc signing for jailbroken / Sideloadly compatibility ==="
+          if brew install ldid 2>/dev/null && command -v ldid >/dev/null 2>&1; then
+            ldid -S "$APP_DIR/IMSLPLite"
+          else
+            codesign -f -s - --digest-algorithm=sha1,sha256 "$APP_DIR/IMSLPLite"
+          fi
+
+          echo "=== Verifying binary ==="
+          file "$APP_DIR/IMSLPLite"
+          otool -L "$APP_DIR/IMSLPLite"
+          otool -l "$APP_DIR/IMSLPLite" | grep -A 6 -E "LC_BUILD_VERSION|LC_VERSION_MIN" || true
+          ls -la "$APP_DIR"
+
+          echo "=== Packaging IPA ==="
+          (cd build && zip -qr ../IMSLPLite_v1.0_iOS12_arm64.ipa Payload)
+          ls -lh IMSLPLite_v1.0_iOS12_arm64.ipa
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: IMSLPLite_iOS12_IPA
+          path: IMSLPLite_v1.0_iOS12_arm64.ipa

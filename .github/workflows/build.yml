@@ -25,6 +25,42 @@ jobs:
           echo "Selected Xcode: $CHOSEN"
           xcodebuild -version
 
+      - name: Run native Objective-C parser self-test against live IMSLP
+        run: |
+          set -euo pipefail
+          cat << 'EOF' > /tmp/test_parser.m
+          #import <Foundation/Foundation.h>
+          #import "Models.h"
+          int main(int argc, const char *argv[]) {
+              @autoreleasepool {
+                  NSString *urlStr = @"https://imslp.org/api.php?action=query&titles=Ballade_No.1,_Op.23_(Chopin,_Fr%C3%A9d%C3%A9ric)&redirects=1&prop=revisions&rvprop=content&format=json";
+                  NSData *data = [NSData dataWithContentsOfURL:[NSURL URLWithString:urlStr]];
+                  assert(data != nil);
+                  NSDictionary *j = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
+                  NSDictionary *page = [j[@"query"][@"pages"] allValues].firstObject;
+                  NSString *wiki = page[@"revisions"][0][@"*"];
+                  IMSLPWorkDetail *d = [IMSLPWikiParser parseWikitext:wiki wikiTitle:page[@"title"]];
+                  NSUInteger total = 0;
+                  for (IMSLPScoreSection *s in d.sections) {
+                      NSLog(@"Section '%@' (arr=%d): %lu files", s.title, s.isArrangement, (unsigned long)s.files.count);
+                      total += s.files.count;
+                  }
+                  NSLog(@"Work: %@ | Composer: %@ | Key: %@ | Year: %@ | Total files: %lu",
+                        d.displayTitle, d.composerName, d.keySignature, d.compositionYear, (unsigned long)total);
+                  if (d.sections.count > 0 && d.sections[0].files.count > 0) {
+                      IMSLPScoreFile *f = d.sections[0].files[0];
+                      NSLog(@"Sample file: desc='%@' file='%@' pub='%@' ed='%@'",
+                            f.fileDescription, f.fileName, f.publisherInfo, f.editor);
+                  }
+                  assert(total >= 15);
+                  assert(d.composerName.length > 0);
+              }
+              return 0;
+          }
+          EOF
+          clang -fobjc-arc -framework Foundation -I src src/Models.m /tmp/test_parser.m -o /tmp/test_parser
+          /tmp/test_parser
+
       - name: Build IMSLPLite.app and IPA (arm64, iOS 12.0+)
         run: |
           set -euo pipefail

@@ -213,25 +213,25 @@ static NSString *replaceSimpleTemplate(NSString *tplContent) {
 }
 
 // Parse top-level |Key=Value pairs inside an {{#fte:imslpfile ...}} body (respecting nested {{}} and [[]])
+static void commitFieldSegment(NSString *body, NSUInteger startIdx, NSUInteger endIdx, NSMutableDictionary<NSString *, NSString *> *fields) {
+    if (startIdx == NSNotFound || endIdx <= startIdx) return;
+    NSString *seg = [body substringWithRange:NSMakeRange(startIdx, endIdx - startIdx)];
+    NSRange eq = [seg rangeOfString:@"="];
+    if (eq.location != NSNotFound) {
+        NSString *k = trimStr([seg substringToIndex:eq.location]);
+        NSString *v = trimStr([seg substringFromIndex:eq.location + 1]);
+        if (k.length > 0) {
+            fields[k] = v;
+        }
+    }
+}
+
 static NSDictionary<NSString *, NSString *> *parseTemplateFields(NSString *body) {
     NSMutableDictionary<NSString *, NSString *> *fields = [NSMutableDictionary dictionary];
     NSUInteger len = body.length;
     int braceDepth = 0;
     int bracketDepth = 0;
     NSUInteger segStart = NSNotFound;
-
-    void (^commitSegment)(NSUInteger) = ^(NSUInteger endIdx) {
-        if (segStart == NSNotFound || endIdx <= segStart) return;
-        NSString *seg = [body substringWithRange:NSMakeRange(segStart, endIdx - segStart)];
-        NSRange eq = [seg rangeOfString:@"="];
-        if (eq.location != NSNotFound) {
-            NSString *k = trimStr([seg substringToIndex:eq.location]);
-            NSString *v = trimStr([seg substringFromIndex:eq.location + 1]);
-            if (k.length > 0) {
-                fields[k] = v;
-            }
-        }
-    };
 
     for (NSUInteger i = 0; i < len; i++) {
         unichar c = [body characterAtIndex:i];
@@ -241,11 +241,11 @@ static NSDictionary<NSString *, NSString *> *parseTemplateFields(NSString *body)
         if (c == '[' && next == '[') { bracketDepth++; i++; continue; }
         if (c == ']' && next == ']') { if (bracketDepth > 0) bracketDepth--; i++; continue; }
         if (c == '|' && braceDepth == 0 && bracketDepth == 0) {
-            commitSegment(i);
+            commitFieldSegment(body, segStart, i, fields);
             segStart = i + 1;
         }
     }
-    commitSegment(len);
+    commitFieldSegment(body, segStart, len, fields);
     return fields;
 }
 
@@ -293,6 +293,18 @@ static NSDictionary<NSString *, NSString *> *parseTemplateFields(NSString *body)
     NSUInteger i = 0;
 
     while (i < len) {
+        // Reset section labels when entering *****FILES***** / *****SCORES*****
+        if ([wikitext characterAtIndex:i] == '*' && i + 15 < len) {
+            NSString *starCheck = [wikitext substringWithRange:NSMakeRange(i, 15)];
+            if ([starCheck isEqualToString:@"*****FILES*****"] || [starCheck isEqualToString:@"*****SCORES****"]) {
+                currentH3 = @"Partituras";
+                currentH4 = @"";
+                currentH5 = @"";
+                inArrangements = NO;
+                i += 15;
+                continue;
+            }
+        }
         // Check for section header at start of line
         BOOL atLineStart = (i == 0 || [wikitext characterAtIndex:i - 1] == '\n');
         if (atLineStart && [wikitext characterAtIndex:i] == '=') {

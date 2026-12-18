@@ -8,7 +8,8 @@ An ultra-lightweight, native Objective-C **IMSLP (Petrucci Music Library)** clie
 
 ## Why IMSLP Lite?
 
-- The legacy official IMSLP app for iOS 12 relied on an older backend server (`app0.imslp.org:8043`) that is no longer online and exceeds memory limits on 1 GB RAM devices.
+- The current official IMSLP app on the App Store **requires iOS 13.0 or later**, leaving devices stuck on iOS 12 unsupported.
+- The older legacy IMSLP app (v3.x) for iOS 12 relied on a legacy backend (`app0.imslp.org:8043`) that is no longer online and exceeds memory limits on 1 GB RAM devices.
 - Browsing `imslp.org` in Safari on iOS 12 is slow and heavy due to outdated WebKit performance.
 - **IMSLP Lite** is written in pure **Objective-C + UIKit + CoreGraphics (`CGPDFDocument`)** with zero Swift runtime or third-party frameworks — **~180 KB IPA** and **~15 MB RAM** in use.
 
@@ -45,6 +46,13 @@ Download `IMSLPLite_v1.0_iOS12_arm64.ipa` from the **[Releases](../../releases)*
 - **Jailbroken iOS 12 (with AppSync Unified):** Install directly via **Filza**, or via **Sideloadly** (*Advanced Options → Signing Mode → Normal Install*).
 - **Non-jailbroken / standard sideloading:** Install with **Sideloadly** or **AltStore** using your Apple ID.
 - **iOS 14–17 (with TrollStore):** Install directly via **TrollStore**.
+
+---
+
+## Planned Features (Roadmap)
+
+- **Score annotations & markup:** Drawing, highlighting, and writing notes directly on sheet music pages (similar to the official IMSLP app's annotation tools).
+- **32-bit (`armv7` / `armv7s`) build:** Support for even older legacy devices (such as iPad 2/3/4, iPad mini 1, and iPhone 4s/5/5c running iOS 9/10).
 
 ---
 

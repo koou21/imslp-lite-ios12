@@ -25,14 +25,33 @@ jobs:
           echo "Selected Xcode: $CHOSEN"
           xcodebuild -version
 
-      - name: Run native Objective-C parser self-test against live IMSLP
+      - name: Run native Objective-C parser & localization self-test
         run: |
           set -euo pipefail
           cat << 'EOF' > /tmp/test_parser.m
           #import <Foundation/Foundation.h>
           #import "Models.h"
+          #import "Localization.h"
           int main(int argc, const char *argv[]) {
               @autoreleasepool {
+                  // 1. Verify localization key parity between pt-BR and en
+                  NSDictionary *pt = [IMSLPLocalization tableForLanguage:kIMSLPLangPortugueseBR];
+                  NSDictionary *en = [IMSLPLocalization tableForLanguage:kIMSLPLangEnglish];
+                  assert(pt.count > 50);
+                  assert(pt.count == en.count);
+                  for (NSString *k in pt) {
+                      assert(en[k] != nil && [en[k] length] > 0);
+                  }
+                  for (NSString *k in en) {
+                      assert(pt[k] != nil && [pt[k] length] > 0);
+                  }
+                  [IMSLPLocalization setCurrentLanguage:kIMSLPLangEnglish];
+                  assert([IMSLPLoc(@"tab_search") isEqualToString:@"Search"]);
+                  [IMSLPLocalization setCurrentLanguage:kIMSLPLangPortugueseBR];
+                  assert([IMSLPLoc(@"tab_search") isEqualToString:@"Buscar"]);
+                  NSLog(@"Localization parity OK: %lu keys in pt-BR and en", (unsigned long)pt.count);
+
+                  // 2. Verify live IMSLP wikitext parser
                   NSString *urlStr = @"https://imslp.org/api.php?action=query&titles=Ballade_No.1,_Op.23_(Chopin,_Fr%C3%A9d%C3%A9ric)&redirects=1&prop=revisions&rvprop=content&format=json";
                   NSData *data = [NSData dataWithContentsOfURL:[NSURL URLWithString:urlStr]];
                   assert(data != nil);
@@ -42,23 +61,16 @@ jobs:
                   IMSLPWorkDetail *d = [IMSLPWikiParser parseWikitext:wiki wikiTitle:page[@"title"]];
                   NSUInteger total = 0;
                   for (IMSLPScoreSection *s in d.sections) {
-                      NSLog(@"Section '%@' (arr=%d): %lu files", s.title, s.isArrangement, (unsigned long)s.files.count);
                       total += s.files.count;
                   }
-                  NSLog(@"Work: %@ | Composer: %@ | Key: %@ | Year: %@ | Total files: %lu",
-                        d.displayTitle, d.composerName, d.keySignature, d.compositionYear, (unsigned long)total);
-                  if (d.sections.count > 0 && d.sections[0].files.count > 0) {
-                      IMSLPScoreFile *f = d.sections[0].files[0];
-                      NSLog(@"Sample file: desc='%@' file='%@' pub='%@' ed='%@'",
-                            f.fileDescription, f.fileName, f.publisherInfo, f.editor);
-                  }
+                  NSLog(@"Work: %@ | Composer: %@ | Total files: %lu", d.displayTitle, d.composerName, (unsigned long)total);
                   assert(total >= 15);
                   assert(d.composerName.length > 0);
               }
               return 0;
           }
           EOF
-          clang -fobjc-arc -framework Foundation -I src src/Models.m /tmp/test_parser.m -o /tmp/test_parser
+          clang -fobjc-arc -framework Foundation -I src src/Models.m src/Localization.m /tmp/test_parser.m -o /tmp/test_parser
           /tmp/test_parser
 
       - name: Build IMSLPLite.app and IPA (arm64, iOS 12.0+)
@@ -84,7 +96,6 @@ jobs:
             -framework Foundation \
             -framework CoreGraphics \
             -framework QuartzCore \
-            -framework PDFKit \
             -framework WebKit \
             -Wl,-no_adhoc_codesign \
             -o "$APP_DIR/IMSLPLite"
@@ -125,11 +136,11 @@ jobs:
           ls -la "$APP_DIR"
 
           echo "=== Packaging IPA ==="
-          (cd build && zip -qr ../IMSLPLite_v1.0_iOS12_arm64.ipa Payload)
-          ls -lh IMSLPLite_v1.0_iOS12_arm64.ipa
+          (cd build && zip -qr ../IMSLPLite_v1.1_iOS12_arm64.ipa Payload)
+          ls -lh IMSLPLite_v1.1_iOS12_arm64.ipa
 
       - name: Upload IPA Artifact
         uses: actions/upload-artifact@v4
         with:
           name: IMSLPLite_iOS12_IPA
-          path: IMSLPLite_v1.0_iOS12_arm64.ipa
+          path: IMSLPLite_v1.1_iOS12_arm64.ipa

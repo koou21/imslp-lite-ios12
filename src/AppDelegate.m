@@ -1,5 +1,6 @@
 #import "AppDelegate.h"
 #import "Theme.h"
+#import "Localization.h"
 #import "IMSLPAPIClient.h"
 #import "LibraryStore.h"
 #import "SearchViewController.h"
@@ -9,7 +10,9 @@
 
 @interface AppDelegate ()
 @property (nonatomic, strong) UITabBarController *tabController;
+@property (nonatomic, strong) UINavigationController *searchNav;
 @property (nonatomic, strong) UINavigationController *libraryNav;
+@property (nonatomic, strong) UINavigationController *settingsNav;
 @end
 
 @implementation AppDelegate
@@ -71,26 +74,34 @@ static UIImage *settingsTabIcon(void) {
     self.window = [[UIWindow alloc] initWithFrame:[UIScreen mainScreen].bounds];
 
     SearchViewController *searchVC = [[SearchViewController alloc] init];
-    UINavigationController *searchNav = [[UINavigationController alloc] initWithRootViewController:searchVC];
-    searchNav.tabBarItem = [[UITabBarItem alloc] initWithTitle:@"Buscar" image:searchTabIcon() tag:0];
+    self.searchNav = [[UINavigationController alloc] initWithRootViewController:searchVC];
+    self.searchNav.tabBarItem = [[UITabBarItem alloc] initWithTitle:IMSLPLoc(@"tab_search") image:searchTabIcon() tag:0];
 
     LibraryViewController *libVC = [[LibraryViewController alloc] init];
     self.libraryNav = [[UINavigationController alloc] initWithRootViewController:libVC];
-    self.libraryNav.tabBarItem = [[UITabBarItem alloc] initWithTitle:@"Biblioteca" image:libraryTabIcon() tag:1];
+    self.libraryNav.tabBarItem = [[UITabBarItem alloc] initWithTitle:IMSLPLoc(@"tab_library") image:libraryTabIcon() tag:1];
 
     SettingsViewController *setVC = [[SettingsViewController alloc] init];
-    UINavigationController *setNav = [[UINavigationController alloc] initWithRootViewController:setVC];
-    setNav.tabBarItem = [[UITabBarItem alloc] initWithTitle:@"Ajustes" image:settingsTabIcon() tag:2];
+    self.settingsNav = [[UINavigationController alloc] initWithRootViewController:setVC];
+    self.settingsNav.tabBarItem = [[UITabBarItem alloc] initWithTitle:IMSLPLoc(@"tab_settings") image:settingsTabIcon() tag:2];
 
     self.tabController = [[UITabBarController alloc] init];
-    self.tabController.viewControllers = @[searchNav, self.libraryNav, setNav];
+    self.tabController.viewControllers = @[self.searchNav, self.libraryNav, self.settingsNav];
 
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(applyTheme) name:kIMSLPThemeDidChangeNotification object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(applyLanguage) name:kIMSLPLanguageDidChangeNotification object:nil];
     [self applyTheme];
+    [self applyLanguage];
 
     self.window.rootViewController = self.tabController;
     [self.window makeKeyAndVisible];
     return YES;
+}
+
+- (void)applyLanguage {
+    self.searchNav.tabBarItem.title = IMSLPLoc(@"tab_search");
+    self.libraryNav.tabBarItem.title = IMSLPLoc(@"tab_library");
+    self.settingsNav.tabBarItem.title = IMSLPLoc(@"tab_settings");
 }
 
 - (void)applyTheme {

@@ -1,6 +1,7 @@
 #import "IMSLPAPIClient.h"
+#import "Localization.h"
 
-static NSString *const kIMSLPUserAgent = @"IMSLPLite/1.0 (iOS 12; Native Client)";
+static NSString *const kIMSLPUserAgent = @"IMSLPLite/1.1 (iOS 12; Native Client)";
 
 @interface IMSLPAPIClient ()
 @property (nonatomic, strong) NSURLSession *session;
@@ -70,7 +71,7 @@ static NSString *urlEncodePathSegment(NSString *s) {
 static NSError *makeAPIError(NSString *msg) {
     return [NSError errorWithDomain:@"IMSLPAPIClient"
                                code:-1
-                           userInfo:@{NSLocalizedDescriptionKey: msg ?: @"Erro na comunicação com o IMSLP."}];
+                           userInfo:@{NSLocalizedDescriptionKey: msg ?: IMSLPLoc(@"api_comm_error")}];
 }
 
 static NSInteger similarityScore(IMSLPWorkSummary *work, NSString *lowerQuery, NSArray<NSString *> *tokens) {
@@ -145,7 +146,7 @@ static NSArray<IMSLPWorkSummary *> *parseAndRankSearchPagesJSON(id json, NSStrin
         NSError *jsonErr = nil;
         id json = [NSJSONSerialization JSONObjectWithData:data options:0 error:&jsonErr];
         if (!json) {
-            dispatch_async(dispatch_get_main_queue(), ^{ completion(nil, jsonErr ?: makeAPIError(@"Resposta inválida do IMSLP.")); });
+            dispatch_async(dispatch_get_main_queue(), ^{ completion(nil, jsonErr ?: makeAPIError(IMSLPLoc(@"api_invalid_response"))); });
             return;
         }
         NSArray<IMSLPWorkSummary *> *results = parseAndRankSearchPagesJSON(json, trimmed);
@@ -248,7 +249,7 @@ static NSArray<IMSLPWorkSummary *> *parseAndRankSearchPagesJSON(id json, NSStrin
         }
         NSDictionary *json = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
         if (![json isKindOfClass:[NSDictionary class]]) {
-            dispatch_async(dispatch_get_main_queue(), ^{ completion(nil, nil, makeAPIError(@"Resposta inválida do IMSLP.")); });
+            dispatch_async(dispatch_get_main_queue(), ^{ completion(nil, nil, makeAPIError(IMSLPLoc(@"api_invalid_response"))); });
             return;
         }
         NSArray *members = json[@"query"][@"categorymembers"];
@@ -291,7 +292,7 @@ static NSArray<IMSLPWorkSummary *> *parseAndRankSearchPagesJSON(id json, NSStrin
         NSDictionary *json = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
         NSDictionary *pages = [json isKindOfClass:[NSDictionary class]] ? json[@"query"][@"pages"] : nil;
         if (![pages isKindOfClass:[NSDictionary class]] || pages.count == 0) {
-            dispatch_async(dispatch_get_main_queue(), ^{ completion(nil, makeAPIError(@"Obra não encontrada no IMSLP.")); });
+            dispatch_async(dispatch_get_main_queue(), ^{ completion(nil, makeAPIError(IMSLPLoc(@"api_work_not_found"))); });
             return;
         }
         NSDictionary *page = pages.allValues.firstObject;
@@ -299,7 +300,7 @@ static NSArray<IMSLPWorkSummary *> *parseAndRankSearchPagesJSON(id json, NSStrin
         NSArray *revs = page[@"revisions"];
         NSString *wikitext = ([revs isKindOfClass:[NSArray class]] && revs.count > 0) ? revs[0][@"*"] : nil;
         if (![wikitext isKindOfClass:[NSString class]]) {
-            dispatch_async(dispatch_get_main_queue(), ^{ completion(nil, makeAPIError(@"Esta página não possui partituras listadas.")); });
+            dispatch_async(dispatch_get_main_queue(), ^{ completion(nil, makeAPIError(IMSLPLoc(@"api_no_scores_page"))); });
             return;
         }
         IMSLPWorkDetail *detail = [IMSLPWikiParser parseWikitext:wikitext wikiTitle:resolvedTitle];
@@ -341,7 +342,7 @@ static NSArray<IMSLPWorkSummary *> *parseAndRankSearchPagesJSON(id json, NSStrin
             }
         }
         dispatch_async(dispatch_get_main_queue(), ^{
-            completion(0, NO, makeAPIError(@"Não foi possível localizar o ID deste arquivo no IMSLP."));
+            completion(0, NO, makeAPIError(IMSLPLoc(@"api_file_id_not_found")));
         });
     }];
     [task resume];

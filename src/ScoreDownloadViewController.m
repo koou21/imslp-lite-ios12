@@ -2,6 +2,7 @@
 #import "IMSLPAPIClient.h"
 #import "LibraryStore.h"
 #import "Theme.h"
+#import "Localization.h"
 #import <WebKit/WebKit.h>
 
 @interface ScoreDownloadViewController () <WKNavigationDelegate, WKUIDelegate, NSURLSessionDownloadDelegate>
@@ -33,10 +34,10 @@
 
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.title = @"Download IMSLP";
+    self.title = IMSLPLoc(@"dl_title");
     self.view.backgroundColor = [IMSLPTheme backgroundColor];
 
-    self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"Cancelar"
+    self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:IMSLPLoc(@"common_cancel")
                                                                              style:UIBarButtonItemStylePlain
                                                                             target:self
                                                                             action:@selector(cancelTapped)];
@@ -57,7 +58,7 @@
     self.statusLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightMedium];
     self.statusLabel.textColor = [IMSLPTheme primaryTextColor];
     self.statusLabel.numberOfLines = 2;
-    self.statusLabel.text = @"Localizando partitura no IMSLP...";
+    self.statusLabel.text = IMSLPLoc(@"dl_locating");
     [self.statusBanner addSubview:self.statusLabel];
 
     self.progressView = [[UIProgressView alloc] initWithProgressViewStyle:UIProgressViewStyleDefault];
@@ -106,13 +107,13 @@
         if (!self) return;
         if (error || fileIndex <= 0) {
             [self.spinner stopAnimating];
-            self.statusLabel.text = error.localizedDescription ?: @"Arquivo não encontrado no IMSLP.";
+            self.statusLabel.text = error.localizedDescription ?: IMSLPLoc(@"dl_not_found");
             return;
         }
         if (blocked) {
-            self.statusLabel.text = @"Aviso: este arquivo pode ter restrição de direitos autorais na sua região.";
+            self.statusLabel.text = IMSLPLoc(@"dl_copyright_warn");
         } else {
-            self.statusLabel.text = @"Aguarde a página oficial de download do IMSLP (toque no link quando aparecer)...";
+            self.statusLabel.text = IMSLPLoc(@"dl_wait_official");
         }
         NSString *urlStr = [NSString stringWithFormat:@"https://imslp.org/wiki/Special:ImagefromIndex/%ld", (long)fileIndex];
         NSURLRequest *req = [NSURLRequest requestWithURL:[NSURL URLWithString:urlStr]];
@@ -156,7 +157,7 @@
     if (!self.isDownloadingPDF) {
         [self.spinner stopAnimating];
         if ([self.lastPageURL containsString:@"IMSLPDisclaimerAccept"] || [self.lastPageURL containsString:@"ImagefromIndex"]) {
-            self.statusLabel.text = @"Siga a contagem/aviso do IMSLP abaixo — o PDF abrirá automaticamente no leitor!";
+            self.statusLabel.text = IMSLPLoc(@"dl_follow_timer");
         }
     }
 }
@@ -204,7 +205,7 @@
     }
     if (!self.isDownloadingPDF) {
         [self.spinner stopAnimating];
-        self.statusLabel.text = [NSString stringWithFormat:@"Erro ao carregar página: %@", error.localizedDescription];
+        self.statusLabel.text = [NSString stringWithFormat:IMSLPLoc(@"dl_page_error_fmt"), error.localizedDescription];
     }
 }
 
@@ -215,7 +216,7 @@
     [self.spinner startAnimating];
     self.progressView.hidden = NO;
     self.progressView.progress = 0.0;
-    self.statusLabel.text = @"Baixando PDF para sua biblioteca offline...";
+    self.statusLabel.text = IMSLPLoc(@"dl_downloading_offline");
 
     // Grab current WKWebView cookies so IMSLP mirror / member auth works seamlessly
     WKHTTPCookieStore *cookieStore = self.webView.configuration.websiteDataStore.httpCookieStore;
@@ -248,9 +249,9 @@ totalBytesExpectedToWrite:(int64_t)totalBytesExpectedToWrite {
         float pct = (float)totalBytesWritten / (float)totalBytesExpectedToWrite;
         double totalMB = (double)totalBytesExpectedToWrite / (1024.0 * 1024.0);
         self.progressView.progress = pct;
-        self.statusLabel.text = [NSString stringWithFormat:@"Baixando PDF... %.1f MB / %.1f MB", mb, totalMB];
+        self.statusLabel.text = [NSString stringWithFormat:IMSLPLoc(@"dl_downloading_progress_fmt"), mb, totalMB];
     } else {
-        self.statusLabel.text = [NSString stringWithFormat:@"Baixando PDF... %.1f MB", mb];
+        self.statusLabel.text = [NSString stringWithFormat:IMSLPLoc(@"dl_downloading_mb_fmt"), mb];
     }
 }
 
@@ -271,7 +272,7 @@ didFinishDownloadingToURL:(NSURL *)location {
     if (entry) {
         [self.spinner stopAnimating];
         self.progressView.progress = 1.0;
-        self.statusLabel.text = @"Partitura salva! Abrindo leitor...";
+        self.statusLabel.text = IMSLPLoc(@"dl_saved_opening");
         void (^cb)(IMSLPLibraryEntry *) = self.onDownloadComplete;
         [self dismissViewControllerAnimated:YES completion:^{
             if (cb) cb(entry);
@@ -281,7 +282,7 @@ didFinishDownloadingToURL:(NSURL *)location {
         self.isDownloadingPDF = NO;
         [self.spinner stopAnimating];
         self.progressView.hidden = YES;
-        self.statusLabel.text = saveErr.localizedDescription ?: @"Falha ao salvar o PDF. Tente tocar no link novamente.";
+        self.statusLabel.text = saveErr.localizedDescription ?: IMSLPLoc(@"dl_save_failed");
     }
 }
 
@@ -290,7 +291,7 @@ didFinishDownloadingToURL:(NSURL *)location {
     self.isDownloadingPDF = NO;
     [self.spinner stopAnimating];
     self.progressView.hidden = YES;
-    self.statusLabel.text = [NSString stringWithFormat:@"Erro no download: %@", error.localizedDescription];
+    self.statusLabel.text = [NSString stringWithFormat:IMSLPLoc(@"dl_error_fmt"), error.localizedDescription];
     [self.downloadSession finishTasksAndInvalidate];
     self.downloadSession = nil;
 }

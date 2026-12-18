@@ -1,6 +1,7 @@
 #import "ScoreReaderViewController.h"
 #import "LibraryStore.h"
 #import "Theme.h"
+#import "Localization.h"
 #import <CoreGraphics/CoreGraphics.h>
 
 @interface ScoreReaderViewController () <UIScrollViewDelegate, UITableViewDataSource, UITableViewDelegate, UIGestureRecognizerDelegate>
@@ -95,7 +96,7 @@
         err.textAlignment = NSTextAlignmentCenter;
         err.numberOfLines = 0;
         err.textColor = [IMSLPTheme secondaryTextColor];
-        err.text = @"Não foi possível abrir este PDF.\nTente baixar novamente.";
+        err.text = IMSLPLoc(@"reader_open_error");
         [self.view addSubview:err];
         [self setupNavigationButtons];
         return;
@@ -241,11 +242,11 @@
                                                       style:UIBarButtonItemStylePlain
                                                      target:self
                                                      action:@selector(toggleFavorite)];
-    self.modeButton = [[UIBarButtonItem alloc] initWithTitle:@"1 Pág"
+    self.modeButton = [[UIBarButtonItem alloc] initWithTitle:IMSLPLoc(@"reader_mode_1p")
                                                        style:UIBarButtonItemStylePlain
                                                       target:self
                                                       action:@selector(cycleDisplayMode)];
-    self.dimButton = [[UIBarButtonItem alloc] initWithTitle:@"Luz"
+    self.dimButton = [[UIBarButtonItem alloc] initWithTitle:IMSLPLoc(@"reader_light_normal")
                                                       style:UIBarButtonItemStylePlain
                                                      target:self
                                                      action:@selector(cycleGlareMode)];
@@ -268,7 +269,7 @@
 
     UIButton *jumpBtn = [UIButton buttonWithType:UIButtonTypeSystem];
     jumpBtn.frame = CGRectMake(10, 9, 76, 36);
-    [jumpBtn setTitle:@"Ir p/ pág" forState:UIControlStateNormal];
+    [jumpBtn setTitle:IMSLPLoc(@"reader_jump_btn") forState:UIControlStateNormal];
     jumpBtn.titleLabel.font = [UIFont systemFontOfSize:13.5 weight:UIFontWeightMedium];
     [jumpBtn setTitleColor:[IMSLPTheme accentColor] forState:UIControlStateNormal];
     [jumpBtn addTarget:self action:@selector(promptJumpToPage) forControlEvents:UIControlEventTouchUpInside];
@@ -548,15 +549,15 @@ static UIImage *renderPDFPageBitmap(CGPDFDocumentRef doc, NSInteger pageIndex0, 
 
 - (void)syncModeUIWithoutRefresh {
     if (self.displayModeIndex == 0) {
-        self.modeButton.title = @"1 Pág";
+        self.modeButton.title = IMSLPLoc(@"reader_mode_1p");
         self.zoomScrollView.hidden = NO;
         self.continuousTableView.hidden = YES;
     } else if (self.displayModeIndex == 1) {
-        self.modeButton.title = @"2 Págs";
+        self.modeButton.title = IMSLPLoc(@"reader_mode_2p");
         self.zoomScrollView.hidden = NO;
         self.continuousTableView.hidden = YES;
     } else {
-        self.modeButton.title = @"Rolar";
+        self.modeButton.title = IMSLPLoc(@"reader_mode_scroll");
         self.zoomScrollView.hidden = YES;
         self.continuousTableView.hidden = NO;
     }
@@ -572,13 +573,13 @@ static UIImage *renderPDFPageBitmap(CGPDFDocumentRef doc, NSInteger pageIndex0, 
 - (void)applyGlareMode {
     if (self.glareMode == 0) {
         self.glareOverlay.backgroundColor = [UIColor clearColor];
-        self.dimButton.title = @"Luz: Normal";
+        self.dimButton.title = IMSLPLoc(@"reader_light_normal");
     } else if (self.glareMode == 1) {
         self.glareOverlay.backgroundColor = [UIColor colorWithRed:0.92 green:0.84 blue:0.65 alpha:0.22];
-        self.dimButton.title = @"Luz: Sépia";
+        self.dimButton.title = IMSLPLoc(@"reader_light_sepia");
     } else {
         self.glareOverlay.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.32];
-        self.dimButton.title = @"Luz: Baixa";
+        self.dimButton.title = IMSLPLoc(@"reader_light_dim");
     }
 }
 
@@ -607,16 +608,16 @@ static UIImage *renderPDFPageBitmap(CGPDFDocumentRef doc, NSInteger pageIndex0, 
 }
 
 - (void)promptJumpToPage {
-    UIAlertController *al = [UIAlertController alertControllerWithTitle:@"Ir para página"
-                                                                message:[NSString stringWithFormat:@"Digite um número de 1 a %ld:", (long)self.pageCount]
+    UIAlertController *al = [UIAlertController alertControllerWithTitle:IMSLPLoc(@"reader_jump_title")
+                                                                message:[NSString stringWithFormat:IMSLPLoc(@"reader_jump_msg_fmt"), (long)self.pageCount]
                                                          preferredStyle:UIAlertControllerStyleAlert];
     [al addTextFieldWithConfigurationHandler:^(UITextField *tf) {
         tf.keyboardType = UIKeyboardTypeNumberPad;
         tf.placeholder = [NSString stringWithFormat:@"%ld", (long)(self.currentPage + 1)];
     }];
-    [al addAction:[UIAlertAction actionWithTitle:@"Cancelar" style:UIAlertActionStyleCancel handler:nil]];
+    [al addAction:[UIAlertAction actionWithTitle:IMSLPLoc(@"common_cancel") style:UIAlertActionStyleCancel handler:nil]];
     __weak typeof(self) weakSelf = self;
-    [al addAction:[UIAlertAction actionWithTitle:@"Ir" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+    [al addAction:[UIAlertAction actionWithTitle:IMSLPLoc(@"common_go") style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
         __strong typeof(weakSelf) self = weakSelf;
         if (!self) return;
         NSInteger p = [al.textFields.firstObject.text integerValue] - 1;

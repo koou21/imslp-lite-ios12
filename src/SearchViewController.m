@@ -2,6 +2,7 @@
 #import "IMSLPAPIClient.h"
 #import "LibraryStore.h"
 #import "Theme.h"
+#import "Localization.h"
 #import "ComposerWorksViewController.h"
 #import "WorkDetailViewController.h"
 
@@ -61,12 +62,12 @@
 
     self.searchBar = [[UISearchBar alloc] initWithFrame:CGRectMake(6, 4, self.view.bounds.size.width - 12, 46)];
     self.searchBar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-    self.searchBar.placeholder = @"Buscar obra ou compositor (ex: Chopin Ballade)...";
+    self.searchBar.placeholder = IMSLPLoc(@"search_placeholder_default");
     self.searchBar.searchBarStyle = UISearchBarStyleMinimal;
     self.searchBar.delegate = self;
     [header addSubview:self.searchBar];
 
-    self.modeSegment = [[UISegmentedControl alloc] initWithItems:@[@"Obras", @"Compositores"]];
+    self.modeSegment = [[UISegmentedControl alloc] initWithItems:@[IMSLPLoc(@"search_seg_works"), IMSLPLoc(@"search_seg_composers")]];
     self.modeSegment.frame = CGRectMake(14, 54, self.view.bounds.size.width - 28, 30);
     self.modeSegment.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     self.modeSegment.selectedSegmentIndex = 0;
@@ -98,7 +99,9 @@
     [self.tableView addSubview:self.statusLabel];
 
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(applyTheme) name:kIMSLPThemeDidChangeNotification object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(applyLanguage) name:kIMSLPLanguageDidChangeNotification object:nil];
     [self applyTheme];
+    [self applyLanguage];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -133,11 +136,20 @@
     return [self.searchBar.text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] ?: @"";
 }
 
+- (void)applyLanguage {
+    [self.modeSegment setTitle:IMSLPLoc(@"search_seg_works") forSegmentAtIndex:0];
+    [self.modeSegment setTitle:IMSLPLoc(@"search_seg_composers") forSegmentAtIndex:1];
+    self.searchBar.placeholder = (self.modeSegment.selectedSegmentIndex == 0)
+        ? IMSLPLoc(@"search_placeholder_works")
+        : IMSLPLoc(@"search_placeholder_composers");
+    [self.tableView reloadData];
+}
+
 - (void)modeChanged {
     if (self.modeSegment.selectedSegmentIndex == 0) {
-        self.searchBar.placeholder = @"Buscar obra (ex: Ballade Op.23, Nocturne Chopin)...";
+        self.searchBar.placeholder = IMSLPLoc(@"search_placeholder_works");
     } else {
-        self.searchBar.placeholder = @"Buscar compositor (ex: Chopin, Bach, Villa-Lobos)...";
+        self.searchBar.placeholder = IMSLPLoc(@"search_placeholder_composers");
     }
     if ([self currentQuery].length >= 2) {
         [self performSearchNow];
@@ -179,13 +191,13 @@
             [self.spinner stopAnimating];
             if (error) {
                 self.workResults = @[];
-                self.statusLabel.text = error.localizedDescription ?: @"Erro na busca.";
+                self.statusLabel.text = error.localizedDescription ?: IMSLPLoc(@"search_error");
                 self.statusLabel.hidden = NO;
             } else {
                 self.workResults = works ?: @[];
                 self.statusLabel.hidden = (self.workResults.count > 0);
                 if (self.workResults.count == 0) {
-                    self.statusLabel.text = @"Nenhuma obra encontrada.\nTente o nome em inglês ou busque na aba Compositores.";
+                    self.statusLabel.text = IMSLPLoc(@"search_no_works");
                 }
             }
             [self.tableView reloadData];
@@ -197,13 +209,13 @@
             [self.spinner stopAnimating];
             if (error) {
                 self.composerResults = @[];
-                self.statusLabel.text = error.localizedDescription ?: @"Erro na busca.";
+                self.statusLabel.text = error.localizedDescription ?: IMSLPLoc(@"search_error");
                 self.statusLabel.hidden = NO;
             } else {
                 self.composerResults = composers ?: @[];
                 self.statusLabel.hidden = (self.composerResults.count > 0);
                 if (self.composerResults.count == 0) {
-                    self.statusLabel.text = @"Nenhum compositor encontrado.\nTente o sobrenome (ex: Beethoven, Chopin, Bach).";
+                    self.statusLabel.text = IMSLPLoc(@"search_no_composers");
                 }
             }
             [self.tableView reloadData];
@@ -242,13 +254,13 @@
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
     if ([self isShowingIdleHome]) {
         BOOL hasRecents = [LibraryStore sharedStore].recentSearches.count > 0;
-        if (hasRecents && section == 0) return @"Buscas Recentes";
-        return @"Compositores Populares";
+        if (hasRecents && section == 0) return IMSLPLoc(@"search_header_recents");
+        return IMSLPLoc(@"search_header_popular");
     }
     if (self.modeSegment.selectedSegmentIndex == 0) {
-        return self.workResults.count > 0 ? [NSString stringWithFormat:@"Obras (%lu)", (unsigned long)self.workResults.count] : nil;
+        return self.workResults.count > 0 ? [NSString stringWithFormat:IMSLPLoc(@"search_header_works_fmt"), (unsigned long)self.workResults.count] : nil;
     }
-    return self.composerResults.count > 0 ? [NSString stringWithFormat:@"Compositores (%lu)", (unsigned long)self.composerResults.count] : nil;
+    return self.composerResults.count > 0 ? [NSString stringWithFormat:IMSLPLoc(@"search_header_composers_fmt"), (unsigned long)self.composerResults.count] : nil;
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
@@ -281,10 +293,10 @@
         NSArray *recents = [LibraryStore sharedStore].recentSearches;
         if (recents.count > 0 && indexPath.section == 0) {
             cell.textLabel.text = recents[(NSUInteger)indexPath.row];
-            cell.detailTextLabel.text = @"Busca recente";
+            cell.detailTextLabel.text = IMSLPLoc(@"search_recent_detail");
         } else {
             cell.textLabel.text = self.popularComposers[(NSUInteger)indexPath.row];
-            cell.detailTextLabel.text = @"Ver todas as obras";
+            cell.detailTextLabel.text = IMSLPLoc(@"search_view_all_works");
         }
         return cell;
     }
@@ -295,7 +307,7 @@
         cell.detailTextLabel.text = w.composerName;
     } else {
         cell.textLabel.text = self.composerResults[(NSUInteger)indexPath.row];
-        cell.detailTextLabel.text = @"Compositor · tocar para ver obras";
+        cell.detailTextLabel.text = IMSLPLoc(@"search_composer_detail");
     }
     return cell;
 }

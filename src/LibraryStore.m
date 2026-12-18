@@ -1,4 +1,5 @@
 #import "LibraryStore.h"
+#import "Localization.h"
 
 NSNotificationName const kIMSLPLibraryDidChangeNotification = @"IMSLPLibraryDidChangeNotification";
 
@@ -108,7 +109,7 @@ static BOOL verifyPDFHeader(NSURL *url) {
         if (error) {
             *error = [NSError errorWithDomain:@"LibraryStore"
                                          code:-2
-                                     userInfo:@{NSLocalizedDescriptionKey: @"O arquivo recebido não é um PDF válido."}];
+                                     userInfo:@{NSLocalizedDescriptionKey: IMSLPLoc(@"lib_invalid_pdf")}];
         }
         return nil;
     }
@@ -135,7 +136,7 @@ static BOOL verifyPDFHeader(NSURL *url) {
     entry.entryID = uuid;
     entry.workTitle = workTitle.length > 0 ? workTitle : originalFileName;
     entry.composerName = composerName ?: @"";
-    entry.scoreDescription = scoreDescription ?: @"Partitura";
+    entry.scoreDescription = scoreDescription ?: IMSLPLoc(@"common_score");
     entry.publisherInfo = publisherInfo ?: @"";
     entry.originalFileName = originalFileName ?: @"";
     entry.localFileName = localName;
@@ -150,7 +151,7 @@ static BOOL verifyPDFHeader(NSURL *url) {
 
 - (nullable IMSLPLibraryEntry *)importExternalPDFAtURL:(NSURL *)url error:(NSError **)error {
     BOOL accessing = [url startAccessingSecurityScopedResource];
-    NSString *name = url.URLByDeletingPathExtension.lastPathComponent ?: @"Partitura Importada";
+    NSString *name = url.URLByDeletingPathExtension.lastPathComponent ?: IMSLPLoc(@"lib_imported_title");
     NSString *uuid = [[NSUUID UUID] UUIDString];
     NSString *localName = [uuid stringByAppendingPathExtension:@"pdf"];
     NSURL *destURL = [self.scoresDirURL URLByAppendingPathComponent:localName];
@@ -166,7 +167,7 @@ static BOOL verifyPDFHeader(NSURL *url) {
         if (error) {
             *error = [NSError errorWithDomain:@"LibraryStore"
                                          code:-2
-                                     userInfo:@{NSLocalizedDescriptionKey: @"O arquivo importado não é um PDF válido."}];
+                                     userInfo:@{NSLocalizedDescriptionKey: IMSLPLoc(@"lib_invalid_imported_pdf")}];
         }
         return nil;
     }
@@ -174,8 +175,8 @@ static BOOL verifyPDFHeader(NSURL *url) {
     IMSLPLibraryEntry *entry = [IMSLPLibraryEntry new];
     entry.entryID = uuid;
     entry.workTitle = name;
-    entry.composerName = @"Importado";
-    entry.scoreDescription = @"PDF Local";
+    entry.composerName = IMSLPLoc(@"lib_imported_composer");
+    entry.scoreDescription = IMSLPLoc(@"lib_imported_desc");
     entry.publisherInfo = @"";
     entry.originalFileName = url.lastPathComponent ?: @"";
     entry.localFileName = localName;

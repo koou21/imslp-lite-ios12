@@ -24,6 +24,16 @@ An ultra-lightweight, native Objective-C **IMSLP (Petrucci Music Library)** clie
 - **Fast, lightweight search:** Searches IMSLP's MediaWiki API with title-similarity ranking and browses composers & works smoothly without freezing older chips (A7/A8).
 - **Offline score library:** Downloaded PDFs are stored locally on the device for instant offline access at rehearsals and concerts.
 - **Minimalist dark UI:** Easy on the eyes on a music stand.
+- **In-app language switcher:** Switch instantaneously between **English** and **Português (Brasil)** in *Settings → Language* (automatically matches your device language on first launch).
+
+---
+
+## Available Languages
+
+- **English (`en`)**
+- **Português (Brasil) (`pt-BR`)**
+
+You can switch languages at any time directly inside the app under **Settings → Language** (*Ajustes → Idioma*) without restarting.
 
 ---
 
@@ -41,7 +51,7 @@ An ultra-lightweight, native Objective-C **IMSLP (Petrucci Music Library)** clie
 
 ## Installation
 
-Download `IMSLPLite_v1.0_iOS12_arm64.ipa` from the **[Releases](../../releases)** page and install it using any standard method:
+Download the latest `IMSLPLite_*.ipa` (currently `IMSLPLite_v1.1_iOS12_arm64.ipa`) from the **[Releases](../../releases)** page and install it using any standard method:
 
 - **Jailbroken iOS 12 (with AppSync Unified):** Install directly via **Filza**, or via **Sideloadly** (*Advanced Options → Signing Mode → Normal Install*).
 - **Non-jailbroken / standard sideloading:** Install with **Sideloadly** or **AltStore** using your Apple ID.
@@ -58,7 +68,7 @@ Download `IMSLPLite_v1.0_iOS12_arm64.ipa` from the **[Releases](../../releases)*
 
 ## Building from Source
 
-This repository includes a GitHub Actions macOS workflow (`.github/workflows/build.yml`) that compiles the Objective-C sources directly with `xcrun -sdk iphoneos clang -arch arm64 -miphoneos-version-min=12.0`, runs a live parser self-test against IMSLP, signs ad-hoc, and outputs `IMSLPLite_v1.0_iOS12_arm64.ipa`.
+This repository includes a GitHub Actions macOS workflow (`.github/workflows/build.yml`) that compiles the Objective-C sources directly with `xcrun -sdk iphoneos clang -arch arm64 -miphoneos-version-min=12.0`, runs a live parser & localization self-test, signs ad-hoc, and outputs `IMSLPLite_v1.1_iOS12_arm64.ipa`.
 
 ---
 

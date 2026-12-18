@@ -1,4 +1,5 @@
 #import "Models.h"
+#import "Localization.h"
 
 @implementation IMSLPWorkSummary
 
@@ -284,7 +285,7 @@ static NSDictionary<NSString *, NSString *> *parseTemplateFields(NSString *body)
     NSMutableArray<IMSLPScoreSection *> *sections = [NSMutableArray array];
     NSMutableDictionary<NSString *, IMSLPScoreSection *> *sectionMap = [NSMutableDictionary dictionary];
 
-    NSString *currentH3 = @"Partituras";
+    NSString *currentH3 = IMSLPLoc(@"common_scores");
     NSString *currentH4 = @"";
     NSString *currentH5 = @"";
     BOOL inArrangements = NO;
@@ -297,7 +298,7 @@ static NSDictionary<NSString *, NSString *> *parseTemplateFields(NSString *body)
         if ([wikitext characterAtIndex:i] == '*' && i + 15 < len) {
             NSString *starCheck = [wikitext substringWithRange:NSMakeRange(i, 15)];
             if ([starCheck isEqualToString:@"*****FILES*****"] || [starCheck isEqualToString:@"*****SCORES****"]) {
-                currentH3 = @"Partituras";
+                currentH3 = IMSLPLoc(@"common_scores");
                 currentH4 = @"";
                 currentH5 = @"";
                 inArrangements = NO;
@@ -357,7 +358,7 @@ static NSDictionary<NSString *, NSString *> *parseTemplateFields(NSString *body)
                     if (currentH3.length > 0) [secParts addObject:currentH3];
                     if (currentH4.length > 0) [secParts addObject:currentH4];
                     if (currentH5.length > 0) [secParts addObject:currentH5];
-                    NSString *secTitle = secParts.count > 0 ? [secParts componentsJoinedByString:@" › "] : @"Partituras";
+                    NSString *secTitle = secParts.count > 0 ? [secParts componentsJoinedByString:@" › "] : IMSLPLoc(@"common_scores");
                     BOOL isArr = inArrangements || [secTitle.lowercaseString containsString:@"arrangement"] || [secTitle.lowercaseString containsString:@"transcription"];
 
                     // Extract File Name 1..40
@@ -370,7 +371,7 @@ static NSDictionary<NSString *, NSString *> *parseTemplateFields(NSString *body)
                         }
                         NSString *descKey = [NSString stringWithFormat:@"File Description %d", idx];
                         NSString *desc = [self cleanWikiMarkup:fields[descKey] ?: @""];
-                        if (desc.length == 0) desc = @"Partitura";
+                        if (desc.length == 0) desc = IMSLPLoc(@"common_score");
 
                         IMSLPScoreFile *sf = [IMSLPScoreFile new];
                         sf.fileName = fn;

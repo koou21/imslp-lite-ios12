@@ -1,6 +1,7 @@
 #import "LibraryViewController.h"
 #import "LibraryStore.h"
 #import "Theme.h"
+#import "Localization.h"
 #import "ScoreReaderViewController.h"
 
 @interface LibraryViewController () <UITableViewDataSource, UITableViewDelegate, UISearchBarDelegate>
@@ -15,14 +16,14 @@
 
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.title = @"Biblioteca Offline";
+    self.title = IMSLPLoc(@"lib_title");
     self.filteredEntries = @[];
 
     UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.view.bounds.size.width, 94)];
     header.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     header.tag = 701;
 
-    self.filterSegment = [[UISegmentedControl alloc] initWithItems:@[@"Todas", @"Favoritas ★"]];
+    self.filterSegment = [[UISegmentedControl alloc] initWithItems:@[IMSLPLoc(@"lib_seg_all"), IMSLPLoc(@"lib_seg_fav")]];
     self.filterSegment.frame = CGRectMake(14, 8, self.view.bounds.size.width - 28, 30);
     self.filterSegment.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     self.filterSegment.selectedSegmentIndex = 0;
@@ -31,7 +32,7 @@
 
     self.searchBar = [[UISearchBar alloc] initWithFrame:CGRectMake(6, 44, self.view.bounds.size.width - 12, 44)];
     self.searchBar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-    self.searchBar.placeholder = @"Filtrar partituras salvas...";
+    self.searchBar.placeholder = IMSLPLoc(@"lib_filter_placeholder");
     self.searchBar.searchBarStyle = UISearchBarStyleMinimal;
     self.searchBar.delegate = self;
     [header addSubview:self.searchBar];
@@ -56,6 +57,7 @@
     [self.tableView addSubview:self.emptyLabel];
 
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(applyTheme) name:kIMSLPThemeDidChangeNotification object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(applyLanguage) name:kIMSLPLanguageDidChangeNotification object:nil];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(reloadLibrary) name:kIMSLPLibraryDidChangeNotification object:nil];
 
     [self applyTheme];
@@ -69,6 +71,14 @@
 
 - (void)dealloc {
     [[NSNotificationCenter defaultCenter] removeObserver:self];
+}
+
+- (void)applyLanguage {
+    self.title = IMSLPLoc(@"lib_title");
+    [self.filterSegment setTitle:IMSLPLoc(@"lib_seg_all") forSegmentAtIndex:0];
+    [self.filterSegment setTitle:IMSLPLoc(@"lib_seg_fav") forSegmentAtIndex:1];
+    self.searchBar.placeholder = IMSLPLoc(@"lib_filter_placeholder");
+    [self reloadLibrary];
 }
 
 - (void)applyTheme {
@@ -103,11 +113,11 @@
     self.emptyLabel.hidden = (res.count > 0);
     if (res.count == 0) {
         if (all.count == 0) {
-            self.emptyLabel.text = @"Nenhuma partitura salva ainda.\n\nVá na aba Buscar, escolha uma obra e baixe qualquer partitura para ler offline aqui!";
+            self.emptyLabel.text = IMSLPLoc(@"lib_empty_none");
         } else if (favOnly) {
-            self.emptyLabel.text = @"Nenhuma partitura marcada como favorita (★).";
+            self.emptyLabel.text = IMSLPLoc(@"lib_empty_fav");
         } else {
-            self.emptyLabel.text = @"Nenhuma partitura corresponde à busca.";
+            self.emptyLabel.text = IMSLPLoc(@"lib_empty_filter");
         }
     }
     [self.tableView reloadData];
@@ -149,7 +159,7 @@
     NSMutableArray *parts = [NSMutableArray array];
     if (e.composerName.length > 0) [parts addObject:e.composerName];
     if (e.scoreDescription.length > 0) [parts addObject:e.scoreDescription];
-    if (e.lastPage > 0) [parts addObject:[NSString stringWithFormat:@"Pág. %ld", (long)(e.lastPage + 1)]];
+    if (e.lastPage > 0) [parts addObject:[NSString stringWithFormat:IMSLPLoc(@"lib_page_fmt"), (long)(e.lastPage + 1)]];
     cell.detailTextLabel.text = [parts componentsJoinedByString:@" · "];
     return cell;
 }
@@ -168,10 +178,10 @@
 
 - (NSArray<UITableViewRowAction *> *)tableView:(UITableView *)tableView editActionsForRowAtIndexPath:(NSIndexPath *)indexPath {
     IMSLPLibraryEntry *e = self.filteredEntries[(NSUInteger)indexPath.row];
-    UITableViewRowAction *del = [UITableViewRowAction rowActionWithStyle:UITableViewRowActionStyleDestructive title:@"Apagar" handler:^(UITableViewRowAction *action, NSIndexPath *ip) {
+    UITableViewRowAction *del = [UITableViewRowAction rowActionWithStyle:UITableViewRowActionStyleDestructive title:IMSLPLoc(@"common_delete") handler:^(UITableViewRowAction *action, NSIndexPath *ip) {
         [[LibraryStore sharedStore] deleteEntry:e];
     }];
-    UITableViewRowAction *fav = [UITableViewRowAction rowActionWithStyle:UITableViewRowActionStyleNormal title:(e.isFavorite ? @"Desfavoritar" : @"Favoritar") handler:^(UITableViewRowAction *action, NSIndexPath *ip) {
+    UITableViewRowAction *fav = [UITableViewRowAction rowActionWithStyle:UITableViewRowActionStyleNormal title:(e.isFavorite ? IMSLPLoc(@"lib_action_unfav") : IMSLPLoc(@"lib_action_fav")) handler:^(UITableViewRowAction *action, NSIndexPath *ip) {
         [[LibraryStore sharedStore] toggleFavoriteForEntry:e];
     }];
     fav.backgroundColor = [UIColor colorWithRed:0.85 green:0.62 blue:0.12 alpha:1.0];

@@ -2,6 +2,7 @@
 #import "IMSLPAPIClient.h"
 #import "LibraryStore.h"
 #import "Theme.h"
+#import "Localization.h"
 #import "ScoreDownloadViewController.h"
 #import "ScoreReaderViewController.h"
 
@@ -37,7 +38,7 @@
     controls.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     controls.tag = 901;
 
-    self.filterSegment = [[UISegmentedControl alloc] initWithItems:@[@"Todas", @"Originais", @"Arranjos"]];
+    self.filterSegment = [[UISegmentedControl alloc] initWithItems:@[IMSLPLoc(@"work_seg_all"), IMSLPLoc(@"work_seg_originals"), IMSLPLoc(@"work_seg_arrangements")]];
     self.filterSegment.frame = CGRectMake(14, 8, self.view.bounds.size.width - 28, 30);
     self.filterSegment.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     self.filterSegment.selectedSegmentIndex = 0;
@@ -46,7 +47,7 @@
 
     self.filterBar = [[UISearchBar alloc] initWithFrame:CGRectMake(6, 44, self.view.bounds.size.width - 12, 44)];
     self.filterBar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-    self.filterBar.placeholder = @"Filtrar edições (ex: Peters, Urtext, Violin, Complete)...";
+    self.filterBar.placeholder = IMSLPLoc(@"work_filter_placeholder");
     self.filterBar.searchBarStyle = UISearchBarStyleMinimal;
     self.filterBar.delegate = self;
     [controls addSubview:self.filterBar];
@@ -76,6 +77,7 @@
     [self.tableView addSubview:self.emptyLabel];
 
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(applyTheme) name:kIMSLPThemeDidChangeNotification object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(applyLanguage) name:kIMSLPLanguageDidChangeNotification object:nil];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(libraryDidChange) name:kIMSLPLibraryDidChangeNotification object:nil];
 
     [self applyTheme];
@@ -102,6 +104,15 @@
     [self.tableView reloadData];
 }
 
+- (void)applyLanguage {
+    [self.filterSegment setTitle:IMSLPLoc(@"work_seg_all") forSegmentAtIndex:0];
+    [self.filterSegment setTitle:IMSLPLoc(@"work_seg_originals") forSegmentAtIndex:1];
+    [self.filterSegment setTitle:IMSLPLoc(@"work_seg_arrangements") forSegmentAtIndex:2];
+    self.filterBar.placeholder = IMSLPLoc(@"work_filter_placeholder");
+    [self updateHeaderCard];
+    [self applyFilters];
+}
+
 - (void)libraryDidChange {
     [self.tableView reloadData];
 }
@@ -117,7 +128,7 @@
         if (!self) return;
         [self.spinner stopAnimating];
         if (error || !detail) {
-            self.emptyLabel.text = error.localizedDescription ?: @"Erro ao carregar partituras.";
+            self.emptyLabel.text = error.localizedDescription ?: IMSLPLoc(@"work_load_error");
             self.emptyLabel.hidden = NO;
             return;
         }
@@ -134,10 +145,10 @@
         return;
     }
     NSMutableArray<NSString *> *metaLines = [NSMutableArray array];
-    if (self.detail.composerName.length > 0) [metaLines addObject:[NSString stringWithFormat:@"Compositor: %@", self.detail.composerName]];
-    if (self.detail.keySignature.length > 0) [metaLines addObject:[NSString stringWithFormat:@"Tonalidade: %@", self.detail.keySignature]];
-    if (self.detail.compositionYear.length > 0) [metaLines addObject:[NSString stringWithFormat:@"Ano: %@", self.detail.compositionYear]];
-    if (self.detail.instrumentation.length > 0) [metaLines addObject:[NSString stringWithFormat:@"Instrumentação: %@", self.detail.instrumentation]];
+    if (self.detail.composerName.length > 0) [metaLines addObject:[NSString stringWithFormat:IMSLPLoc(@"work_meta_composer_fmt"), self.detail.composerName]];
+    if (self.detail.keySignature.length > 0) [metaLines addObject:[NSString stringWithFormat:IMSLPLoc(@"work_meta_key_fmt"), self.detail.keySignature]];
+    if (self.detail.compositionYear.length > 0) [metaLines addObject:[NSString stringWithFormat:IMSLPLoc(@"work_meta_year_fmt"), self.detail.compositionYear]];
+    if (self.detail.instrumentation.length > 0) [metaLines addObject:[NSString stringWithFormat:IMSLPLoc(@"work_meta_instr_fmt"), self.detail.instrumentation]];
     if (metaLines.count == 0) {
         self.tableView.tableHeaderView = nil;
         return;
@@ -199,8 +210,8 @@
     self.emptyLabel.hidden = (totalCount > 0);
     if (totalCount == 0) {
         self.emptyLabel.text = (self.detail.sections.count == 0)
-            ? @"Nenhuma partitura listada nesta página do IMSLP."
-            : @"Nenhuma edição corresponde a este filtro.";
+            ? IMSLPLoc(@"work_empty_none")
+            : IMSLPLoc(@"work_empty_filter");
     }
     [self.tableView reloadData];
 }
@@ -258,20 +269,20 @@
 
     NSMutableArray<NSString *> *sub = [NSMutableArray array];
     if (sf.publisherInfo.length > 0) [sub addObject:sf.publisherInfo];
-    if (sf.editor.length > 0) [sub addObject:[NSString stringWithFormat:@"Ed.: %@", sf.editor]];
+    if (sf.editor.length > 0) [sub addObject:[NSString stringWithFormat:IMSLPLoc(@"work_editor_fmt"), sf.editor]];
     if (sf.miscNotes.length > 0 && sub.count < 2) [sub addObject:sf.miscNotes];
     if (sub.count == 0) [sub addObject:sf.fileName];
     cell.detailTextLabel.text = [sub componentsJoinedByString:@" · "];
 
     UILabel *badge = (UILabel *)cell.accessoryView;
     if (saved) {
-        badge.text = @"SALVO";
+        badge.text = IMSLPLoc(@"work_badge_saved");
         badge.backgroundColor = [IMSLPTheme greenBadgeColor];
     } else if (sf.isPDF) {
-        badge.text = @"BAIXAR";
+        badge.text = IMSLPLoc(@"work_badge_download");
         badge.backgroundColor = [IMSLPTheme accentColor];
     } else {
-        badge.text = sf.fileExtension.uppercaseString.length > 0 ? sf.fileExtension.uppercaseString : @"ARQ";
+        badge.text = sf.fileExtension.uppercaseString.length > 0 ? sf.fileExtension.uppercaseString : IMSLPLoc(@"work_badge_file");
         badge.backgroundColor = [UIColor grayColor];
     }
 
@@ -291,10 +302,10 @@
     }
 
     if (!sf.isPDF) {
-        UIAlertController *al = [UIAlertController alertControllerWithTitle:@"Arquivo não-PDF"
-                                                                    message:[NSString stringWithFormat:@"Este arquivo é .%@ (não é um PDF). O leitor nativo abre apenas partituras em PDF.", sf.fileExtension]
+        UIAlertController *al = [UIAlertController alertControllerWithTitle:IMSLPLoc(@"work_nonpdf_title")
+                                                                    message:[NSString stringWithFormat:IMSLPLoc(@"work_nonpdf_msg_fmt"), sf.fileExtension]
                                                              preferredStyle:UIAlertControllerStyleAlert];
-        [al addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+        [al addAction:[UIAlertAction actionWithTitle:IMSLPLoc(@"common_ok") style:UIAlertActionStyleDefault handler:nil]];
         [self presentViewController:al animated:YES completion:nil];
         return;
     }

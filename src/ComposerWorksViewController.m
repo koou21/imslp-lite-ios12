@@ -1,6 +1,7 @@
 #import "ComposerWorksViewController.h"
 #import "IMSLPAPIClient.h"
 #import "Theme.h"
+#import "Localization.h"
 #import "WorkDetailViewController.h"
 
 @interface ComposerWorksViewController () <UITableViewDataSource, UITableViewDelegate, UISearchBarDelegate>
@@ -34,7 +35,7 @@
 
     self.searchBar = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, self.view.bounds.size.width, 48)];
     self.searchBar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-    self.searchBar.placeholder = [NSString stringWithFormat:@"Filtrar obras de %@...", self.composerName];
+    self.searchBar.placeholder = [NSString stringWithFormat:IMSLPLoc(@"composer_filter_fmt"), self.composerName];
     self.searchBar.searchBarStyle = UISearchBarStyleMinimal;
     self.searchBar.delegate = self;
     [self.view addSubview:self.searchBar];
@@ -62,8 +63,14 @@
     [self.tableView addSubview:self.emptyLabel];
 
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(applyTheme) name:kIMSLPThemeDidChangeNotification object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(applyLanguage) name:kIMSLPLanguageDidChangeNotification object:nil];
     [self applyTheme];
     [self fetchNextPage];
+}
+
+- (void)applyLanguage {
+    self.searchBar.placeholder = [NSString stringWithFormat:IMSLPLoc(@"composer_filter_fmt"), self.composerName];
+    [self applyFilter];
 }
 
 - (void)dealloc {
@@ -101,7 +108,7 @@
         [self.spinner stopAnimating];
         if (error) {
             if (self.allWorks.count == 0) {
-                self.emptyLabel.text = error.localizedDescription ?: @"Erro ao carregar obras.";
+                self.emptyLabel.text = error.localizedDescription ?: IMSLPLoc(@"composer_load_error");
                 self.emptyLabel.hidden = NO;
             }
             return;
@@ -128,8 +135,8 @@
     self.emptyLabel.hidden = (self.filteredWorks.count > 0);
     if (self.filteredWorks.count == 0) {
         self.emptyLabel.text = (self.allWorks.count == 0)
-            ? @"Nenhuma obra encontrada para este compositor."
-            : @"Nenhuma obra corresponde ao filtro.";
+            ? IMSLPLoc(@"composer_empty_none")
+            : IMSLPLoc(@"composer_empty_filter");
     }
     [self.tableView reloadData];
 }
@@ -161,7 +168,7 @@
         }
         cell.backgroundColor = [IMSLPTheme secondaryBackgroundColor];
         cell.textLabel.textColor = [IMSLPTheme accentColor];
-        cell.textLabel.text = self.isLoading ? @"Carregando mais obras..." : @"Carregar mais obras...";
+        cell.textLabel.text = self.isLoading ? IMSLPLoc(@"composer_loading_more") : IMSLPLoc(@"composer_load_more");
         return cell;
     }
 
